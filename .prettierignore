@@ -3,7 +3,7 @@ adaptivecard.json
 slackreport.json
 .nextflow*
 work/
-d111ata/
+data/
 results/
 .DS_Store
 testing/
