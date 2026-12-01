@@ -66,20 +66,15 @@ workflow METADATATRANSFORMATION {
     // Cast all the metadata to strings:
     // This is to fix a bug with loading CSV sample sheets with nf-schema.
     // Must be done before ID replacement below.
+    convert_to_string = ["irida_id", "id"] + (1..METADATA_ROW_COUNT).collect() { n -> return "metadata_${n}".toString() }
+
     input = input.map { row ->
-
-        // This prevents empty metadata from being converted to the "[]" string,
-        // which causes problems when correcting IDs below.
-        convert_to_string = ["irida_id", "id"] + (1..METADATA_ROW_COUNT).collect() { n ->
-            return "metadata_${n}"
-        }
-
         // for each key:
         //   if key is one to convert:
         //     if value for key exists (not null):
         //       convert to string
         //     else (null):
-        //       convert to empty string ("")
+        //       convert to empty string ("") (prevents nulls from being converted to a "[]" String.)
         //   else:
         //     leave unchanged
         def meta = row[0]
