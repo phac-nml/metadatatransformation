@@ -83,7 +83,7 @@ workflow METADATATRANSFORMATION {
         //   else:
         //     leave unchanged
         def meta = row[0]
-        meta.collectEntries([:]){ key, value ->
+        meta = meta.collectEntries([:]){ key, value ->
             convert_to_string.contains(key) ? (meta[key] ? [key, value.toString()] : [key, ""]) : [key, value]
         }
 
