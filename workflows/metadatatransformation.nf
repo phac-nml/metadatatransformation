@@ -55,6 +55,7 @@ workflow METADATATRANSFORMATION {
     SAMPLE_HEADER = "sample"
     SAMPLE_NAME_HEADER = "sample_name"
     ch_versions = Channel.empty()
+    METADATA_ROW_COUNT = 16
 
     // Track processed IDs
     def processedIDs = [] as Set
@@ -67,24 +68,23 @@ workflow METADATATRANSFORMATION {
     // Must be done before ID replacement below.
     input = input.map { row ->
 
-        def meta = row[0].collectEntries([:]){ key, value ->
-            key.contains("metadata_") ? [key, value.toString()] : [key, value]
-        }
-
-        // This prevents an empty ID from being converted to the "[]" string,
+        // This prevents empty metadata from being converted to the "[]" string,
         // which causes problems when correcting IDs below.
-        if(meta["id"]) {
-            meta["id"] = meta["id"].toString()
-        }
-        else {
-            meta["id"] = ""
+        convert_to_string = ["irida_id", "id"] + (1..METADATA_ROW_COUNT).collect() { n ->
+            return "metadata_${n}"
         }
 
-        if(meta["irida_id"]) {
-            meta["irida_id"] = meta["irida_id"].toString()
-        }
-        else {
-            meta["irida_id"] = ""
+        // for each key:
+        //   if key is one to convert:
+        //     if value for key exists (not null):
+        //       convert to string
+        //     else (null):
+        //       convert to empty string ("")
+        //   else:
+        //     leave unchanged
+        def meta = row[0]
+        meta.collectEntries([:]){ key, value ->
+            convert_to_string.contains(key) ? (meta[key] ? [key, value.toString()] : [key, ""]) : [key, value]
         }
 
         tuple(meta)
