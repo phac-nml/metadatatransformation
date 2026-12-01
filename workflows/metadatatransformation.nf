@@ -71,7 +71,7 @@ workflow METADATATRANSFORMATION {
     input = input.map { row ->
         // for each key:
         //   if key is one to convert:
-        //     if value for key exists (not null):
+        //     if value for key exists (not null and not []):
         //       convert to string
         //     else (null):
         //       convert to empty string ("") (prevents nulls from being converted to a "[]" String.)
@@ -79,7 +79,7 @@ workflow METADATATRANSFORMATION {
         //     leave unchanged
         def meta = row[0]
         meta = meta.collectEntries([:]){ key, value ->
-            convert_to_string.contains(key) ? (meta[key] != null ? [key, value.toString()] : [key, ""]) : [key, value]
+            convert_to_string.contains(key) ? ((meta[key] != null && meta[key] != []) ? [key, value.toString()] : [key, ""]) : [key, value]
         }
 
         tuple(meta)
