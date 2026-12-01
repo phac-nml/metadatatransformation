@@ -28,8 +28,14 @@ process WRITE_METADATA {
         "data": data
     ]
 
+    def generator = new groovy.json.JsonGenerator.Options()
+        .addConverter(Number) { n -> "${n}" }
+        .addConverter(Boolean) { b -> "${b}" }
+        .addConverter(Integer) { i -> "${i}" }
+        .build()
+
     task.workDir.resolve("results.json").withWriter { writer ->
-        json_output = groovy.json.JsonOutput.toJson(json_data)
+        json_output = generator.toJson(json_data)
         writer.write(json_output)
     }
 }
