@@ -73,8 +73,8 @@ workflow METADATATRANSFORMATION {
         //   if key is one to convert:
         //     if value for key exists (not null and not []):
         //       convert to string
-        //     else (null):
-        //       convert to empty string ("") (prevents nulls from being converted to a "[]" String.)
+        //     else (null or []):
+        //       convert to empty string ("") (prevents nulls and [] from being converted incorrectly)
         //   else:
         //     leave unchanged
         def meta = row[0]
