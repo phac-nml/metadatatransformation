@@ -4,15 +4,14 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { paramsSummaryLog; paramsSummaryMap; fromSamplesheet  } from 'plugin/nf-validation'
-include { loadIridaSampleIds                                   } from 'plugin/nf-iridanext'
+include { samplesheetToList  } from 'plugin/nf-schema'
+include { loadIridaSampleIds } from 'plugin/nf-iridanext'
 
 def logo = NfcoreTemplate.logo(workflow, params.monochrome_logs)
 def citation = '\n' + WorkflowMain.citation(workflow) + '\n'
-def summary_params = paramsSummaryMap(workflow)
 
 // Print parameter summary log to screen
-log.info logo + paramsSummaryLog(workflow) + citation
+log.info logo + citation
 
 WorkflowMetadatatransformation.initialise(params, log)
 
@@ -56,20 +55,46 @@ workflow METADATATRANSFORMATION {
     SAMPLE_HEADER = "sample"
     SAMPLE_NAME_HEADER = "sample_name"
     ch_versions = Channel.empty()
+    METADATA_ROW_COUNT = 16
 
     // Track processed IDs
     def processedIDs = [] as Set
 
     // Create a new channel of metadata from a sample sheet
-    // NB: `input` corresponds to `params.input` and associated sample sheet schema
-    input = Channel.fromSamplesheet("input").map {
-        def meta = it[0]
-        if (!meta.id) {
-            meta.id = meta.irida_id
-        } else {
-            // Non-alphanumeric characters (excluding _,-,.) will be replaced with "_"
-            meta.id = meta.id.replaceAll(/[^A-Za-z0-9_.\-]/, '_')
+    input = Channel.fromList(samplesheetToList(params.input, "assets/schema_input.json"))
+
+    // Cast all the metadata to strings:
+    // This is to fix a bug with loading CSV sample sheets with nf-schema.
+    // Must be done before ID replacement below.
+    convert_to_string = ["irida_id", "id"] + (1..METADATA_ROW_COUNT).collect() { n -> return "metadata_${n}".toString() }
+
+    input = input.map { row ->
+        // for each key:
+        //   if key is one to convert:
+        //     if value for key exists (not null and not []):
+        //       convert to string
+        //     else (null or []):
+        //       convert to empty string ("") (prevents nulls and [] from being converted incorrectly)
+        //   else:
+        //     leave unchanged
+        def meta = row[0]
+        meta = meta.collectEntries([:]){ key, value ->
+            convert_to_string.contains(key) ? ((meta[key] != null && !(meta[key] instanceof java.util.List)) ? [key, value.toString()] : [key, ""]) : [key, value]
         }
+
+        tuple(meta)
+    }
+
+    input = input.map {
+        def meta = it[0]
+
+        if (!meta.id || meta.id.toString() == "") {
+            meta.id = meta.irida_id
+        }
+
+        // Non-alphanumeric characters (excluding _,-,.) will be replaced with "_"
+        meta.id = meta.id.replaceAll(/[^A-Za-z0-9_.\-]/, '_')
+
         // Ensure ID is unique by appending meta.irida_id if needed
         while (processedIDs.contains(meta.id)) {
             meta.id = "${meta.id}_${meta.irida_id}"
