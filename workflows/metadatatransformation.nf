@@ -79,7 +79,7 @@ workflow METADATATRANSFORMATION {
         //     leave unchanged
         def meta = row[0]
         meta = meta.collectEntries([:]){ key, value ->
-            convert_to_string.contains(key) ? ((meta[key] != null && meta[key] != []) ? [key, value.toString()] : [key, ""]) : [key, value]
+            convert_to_string.contains(key) ? ((meta[key] != null && !(meta[key] instanceof java.util.List)) ? [key, value.toString()] : [key, ""]) : [key, value]
         }
 
         tuple(meta)
